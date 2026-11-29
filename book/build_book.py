@@ -497,9 +497,18 @@ def merge_events(d, events, theme_key):
 # ----------------------------------------------------------------- render
 
 def shift_label(d, single=False):
+    """Header label. Lakehouse (single) runs one card all day: "Today's Reso's".
+    Everyone else: the day shift is "Lunch Reso's" Mon-Fri and "Brunch Reso's" Sat-Sun
+    (Tim 11.29.26 — whatever OpenTable calls the shift, weekends are brunch); evenings are "Dinner Reso's"."""
     if single:
         return "Today's Reso's"
-    return "Lunch Reso's" if d.get("shift") == "lunch" else "Dinner Reso's"
+    if d.get("shift") not in ("lunch", "brunch"):
+        return "Dinner Reso's"
+    try:
+        weekend = dt.date.fromisoformat(d.get("date") or "").weekday() >= 5
+    except ValueError:
+        weekend = False
+    return "Brunch Reso's" if weekend else "Lunch Reso's"
 
 def css_vars(t):
     return (f"--bg:{t['bg']};--ink:{t['ink']};--muted:{t['muted']};--dim:{t['dim']};--accent:{t['accent']};"

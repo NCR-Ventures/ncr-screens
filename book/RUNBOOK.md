@@ -63,11 +63,12 @@ The build line prints `tripleseat_added=N` and one note per adjustment. The sani
    Then **view each PNG** and confirm nothing is clipped or empty-looking. FAIL → fix or stop; do not push a broken slide.
 7. Commit only the two HTML files (`git add lolas-resos.html jojos-resos.html`), message like
    `resos: Lola's lunch 25 cov / JoJo's lunch 15 cov — 11.9 10:15`, push to main.
-   Confirm with `git show origin/main:lolas-resos.html | grep -o "Lunch Reso\|Dinner Reso"`.
+   Confirm with `git show origin/main:lolas-resos.html | grep -o "Lunch Reso\|Brunch Reso\|Dinner Reso"`.
 8. If a store has **no digest today**, leave its file alone and tell Tim which store is missing.
 9. Report in one or two lines: store, shift, covers, reso count, anything flagged (alerts, big parties), pushed yes/no.
 
 ## Rules
+- **Weekend label.** Saturday and Sunday the day shift is "Brunch Reso's" at every location, whatever OpenTable calls the shift (lunch or brunch); Monday–Friday it is "Lunch Reso's". Evenings are always "Dinner Reso's". The Lakehouse runs one card all day and stays "Today's Reso's". `shift_label()` in build_book.py decides this from the digest date. (Tim 11.29.26.)
 - **Notable tables on a crowded book.** A full slide lists 11 reso's, a split half lists 6. When the book is bigger than that, `book_rows` ranks by `priority()` in build_book.py and shows the top of the list, then re-sorts by seating time: (1) manager alerts — Special relationship / VIP / alert / Friend of Owner / allergy tags; (2) parties of 6+ (`BIG_PARTY`), bigger first; (3) birthday / anniversary / celebration; (4) guest requests and visit notes; (5) any other tag (Date Night, Employee, Business Meal). Untagged deuces and 4-tops never make the list on a busy night — the "+N more on the book" line and the pace bars carry them. Within a tier, earlier seating wins. Set 11.9.26.
 - Names on the board are first name + last initial. Never phone numbers, never spend.
 - Style guides win: Arlington Grille cream #faf6ee / forest green #154d25 / gold #d7b772, Montserrat, bear watermark (arlington-wordmark, arlington-bear in book/assets); Lola's blue/oat milk on black beauty, JoJo's navy/PMS 540, CCG digital blue #074b64, Bar Italia green/gold, Après Fuoco cream #faf6ef with Après red #a02828 (logos from Tim 11.9.26: apres-wordmark-red / -white, apres-badge in book/assets).
