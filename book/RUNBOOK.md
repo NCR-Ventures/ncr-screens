@@ -74,3 +74,10 @@ The build line prints `tripleseat_added=N` and one note per adjustment. The sani
 - Style guides win: Arlington Grille cream #faf6ee / forest green #154d25 / gold #d7b772, Montserrat, bear watermark (arlington-wordmark, arlington-bear in book/assets); Lola's blue/oat milk on black beauty, JoJo's navy/PMS 540, CCG digital blue #074b64, Bar Italia green/gold, Après Fuoco cream #faf6ef with Après red #a02828 (logos from Tim 11.9.26: apres-wordmark-red / -white, apres-badge in book/assets).
 - Google Fonts are blocked in the build container; the TV loads them. Fallback metrics are wider, so a fit here is a fit there.
 - Never rename or re-route the live files. Tim repoints ScreenCloud.
+
+## Pre-shift as the last slide (12.2.26)
+Every `<store>-resos.html` carries that store's manager pre-shift page (`<store>-preshift.html`, published separately) as its last slide.
+`build_book.py` adds it on every build when the file exists. For a store not rebuilt this run:
+`python3 book/preshift.py embed <store>-resos.html --src <store>-preshift.html --out <store>-resos.html`.
+The slide shows only while the page's date line matches today and the current shift (lunch before 3:25 pm, dinner after).
+Verify with `<file>?asof=YYYY-MM-DDT18:00&slide=2`. Never edit a `*-preshift.html` in the Reso's job.
