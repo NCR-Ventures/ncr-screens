@@ -107,7 +107,7 @@ body.stale .wait{display:flex}
 .guest .n{font-family:var(--body);font-size:19px;color:var(--muted);margin-top:6px;display:flex;align-items:center;gap:12px;white-space:nowrap}
 .guest .n b{color:var(--hot);font-weight:700}
 </style></head>
-<body><div class="stage">
+<body><div class="stage"><div class="slide on">
 <div class="pane full">
   
   <div class="hdr">
@@ -133,6 +133,8 @@ body.stale .wait{display:flex}
   </div>
   <div class="ftr"><span>Bar Italia · Lakewood Ranch · Today&#x27;s Reso&#x27;s</span><span>Staff only · names stay in the building</span></div>
 </div>
+</div>
+<div class="slide" id="ps-embed"><iframe src="about:blank" style="width:1920px;height:1080px;border:0;display:block" scrolling="no"></iframe></div><!--/ps-embed-->
 <div class="wait"><div><div class="w1" id="waitmsg">Today's reso's post at 10:15 am</div><div class="w2">Bar Italia Lakewood Ranch · The Daily</div></div></div>
 </div>
 <script>
@@ -162,14 +164,43 @@ body.stale .wait{display:flex}
     document.body.classList.toggle('stale', !!stale);
   }
   check(); setInterval(check, 60000);
-  // two-slide files: rotate every SLIDE_SECONDS; ?slide=N freezes one slide (verification)
-  var slides = document.querySelectorAll('.slide');
-  if (slides.length > 1) {
-    var want = parseInt(new URLSearchParams(location.search).get('slide') || '0', 10);
-    var cur = want > 0 ? Math.min(want, slides.length) - 1 : 0;
-    function show(i) { slides.forEach(function(s, j) { s.classList.toggle('on', j === i); }); }
-    show(cur);
-    if (!(want > 0)) setInterval(function() { cur = (cur + 1) % slides.length; show(cur); }, 12000);
+  })();
+</script><script data-preshift-embed>
+(function(){
+  var SRC = "sarasota-preshift.html", SEC = 12;
+  var slides = [].slice.call(document.querySelectorAll('.slide'));
+  var ps = document.getElementById('ps-embed');
+  var MON = {january:1,february:2,march:3,april:4,may:5,june:6,july:7,august:8,september:9,october:10,november:11,december:12};
+  var ASOF = new URLSearchParams(location.search).get('asof');   // verification only: 2026-12-02T18:00
+  function etNow(){
+    if (ASOF) return { y:+ASOF.slice(0,4), m:+ASOF.slice(5,7), d:+ASOF.slice(8,10), h:+ASOF.slice(11,13) + (+ASOF.slice(14,16))/60 };
+    var p = new Intl.DateTimeFormat('en-CA',{timeZone:'America/New_York',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hour12:false}).formatToParts(new Date()), o = {};
+    p.forEach(function(x){ o[x.type] = x.value; });
+    return { y:+o.year, m:+o.month, d:+o.day, h:(+o.hour % 24) + (+o.minute)/60 };
   }
+  function shiftNow(n){   // lunch 10:25a-3:25p, dinner 3:25p-2:00a (after midnight belongs to the night before)
+    var d = new Date(Date.UTC(n.y, n.m - 1, n.d));
+    if (n.h < 2) { d.setUTCDate(d.getUTCDate() - 1); return { y:d.getUTCFullYear(), m:d.getUTCMonth()+1, d:d.getUTCDate(), s:'dinner' }; }
+    if (n.h >= 10.4167 && n.h < 15.4167) return { y:n.y, m:n.m, d:n.d, s:'lunch' };
+    if (n.h >= 15.4167) return { y:n.y, m:n.m, d:n.d, s:'dinner' };
+    return null;
+  }
+  var eligible = false;
+  function check(){
+    fetch(SRC + '?t=' + Date.now(), { cache:'no-store' }).then(function(r){ return r.ok ? r.text() : ''; }).then(function(t){
+      var m = /<div class="date">\s*(?:\w+,\s*)?(\w+)\s+(\d{1,2})\s*[·\-•]\s*(Lunch|Dinner)/i.exec(t || '');
+      var cur = shiftNow(etNow()), ok = false;
+      if (m && cur && MON[m[1].toLowerCase()] === cur.m && +m[2] === cur.d && m[3].toLowerCase() === cur.s) ok = true;
+      if (ok && !eligible) ps.querySelector('iframe').src = SRC + '?t=' + Date.now();
+      eligible = ok;
+      if (!ok) ps.classList.remove('on');
+    }).catch(function(){ eligible = false; ps.classList.remove('on'); });
+  }
+  check(); setInterval(check, 60000);
+  var want = parseInt(new URLSearchParams(location.search).get('slide') || '0', 10), cur = 0;
+  function list(){ return slides.filter(function(s){ return s !== ps || eligible; }); }
+  function show(i){ var l = list(); slides.forEach(function(s){ s.classList.remove('on'); }); if (l[i]) l[i].classList.add('on'); }
+  if (want > 0) { setTimeout(function(){ show(Math.min(want, list().length) - 1); }, 900); }
+  else { show(0); setInterval(function(){ var l = list(); cur = (cur + 1) % l.length; show(cur); }, SEC * 1000); }
 })();
 </script></body></html>

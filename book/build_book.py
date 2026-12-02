@@ -927,6 +927,23 @@ def page(title, t, inner, data_date, gfonts, lunch_days=None, post_times=None, d
 }})();
 </script></body></html>"""
 
+def maybe_preshift(path, store):
+    """Add the store's manager pre-shift board as the last slide of the Reso's page (book/preshift.py).
+    <store>-preshift.html (published from the manager's PRESHIFT email) is embedded and only joins the loop while
+    its date line matches today and the current shift.  Otherwise preshift/<store>.json drives the built-in board."""
+    base = os.path.dirname(os.path.abspath(path))
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    import preshift
+    if os.path.exists(os.path.join(base, store + "-preshift.html")):
+        h = preshift.embed_page(open(path, encoding="utf-8").read(), store + "-preshift.html", SLIDE_SECONDS)
+    elif os.path.exists(os.path.join(base, "preshift", store + ".json")):
+        t = THEMES[STORES[store]["theme"]]
+        h = preshift.inject(open(path, encoding="utf-8").read(), t, logo_block(t), css_vars(t), "preshift/" + store + ".json", SLIDE_SECONDS)
+    else:
+        return
+    open(path, "w", encoding="utf-8").write(h)
+    print(f"  preshift slide added to {os.path.basename(path)}")
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--store", required=True, choices=list(STORES))
@@ -986,6 +1003,7 @@ def main():
         title = f"{t['name']} — {shift_label(d, cfg.get('single_shift', False))}"
     out = page(title, t, inner, d.get("date", ""), gf, cfg.get("lunch_days"), cfg.get("post_times"), cfg.get("dinner_post", "2:15 pm"))
     open(a.out, "w", encoding="utf-8").write(out)
+    maybe_preshift(a.out, a.store)
     print(f"wrote {a.out}: {d['restaurant']} {d['date']} {d['shift']} covers={d['covers']} res={d['reservation_count']} slots={len(d['slots'])} flagged={sum(1 for r in d['reservations'] if why_for(r))} split={bool(split)} tripleseat_added={d.get('ts_added', 0)}")
     for n in ts_notes:
         print("  tripleseat:", n)
@@ -1000,6 +1018,7 @@ def main():
         t2 = THEMES["bi-beachwood"]
         inner2 = render_full(d2, t2, a.received2 or a.received, single=False)
         open(out2, "w", encoding="utf-8").write(page(f"{t2['name']} — {shift_label(d2)}", t2, inner2, d2.get("date", ""), [t2["gfont"]], None, None, "2:15 pm"))
+        maybe_preshift(out2, "bibeachwood")
         print(f"wrote {out2}: {d2['restaurant']} {d2['date']} {d2['shift']} covers={d2['covers']} res={d2['reservation_count']} slots={len(d2['slots'])} flagged={sum(1 for r in d2['reservations'] if why_for(r))} split=False tripleseat_added={d2.get('ts_added', 0)}  (--email2 on beachwood → separate Bar Italia Beachwood screen)")
         for n in n2:
             print("  tripleseat:", n)
