@@ -479,7 +479,8 @@ def main():
     em = sub.add_parser("embed"); em.add_argument("html"); em.add_argument("--src", required=True); em.add_argument("--out", required=True)
     a = ap.parse_args()
     if a.cmd == "embed":
-        open(a.out, "w", encoding="utf-8").write(embed_page(open(a.html, encoding="utf-8").read(), a.src))
+        out = embed_page(open(a.html, encoding="utf-8").read(), a.src)   # read fully before opening --out (same file is fine)
+        open(a.out, "w", encoding="utf-8").write(out)
         print(f"wrote {a.out}")
         return
     if a.cmd == "inject":
