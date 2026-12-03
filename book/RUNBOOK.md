@@ -75,9 +75,17 @@ The build line prints `tripleseat_added=N` and one note per adjustment. The sani
 - Google Fonts are blocked in the build container; the TV loads them. Fallback metrics are wider, so a fit here is a fit there.
 - Never rename or re-route the live files. Tim repoints ScreenCloud.
 
-## Pre-shift as the last slide (12.2.26)
-Every `<store>-resos.html` carries that store's manager pre-shift page (`<store>-preshift.html`, published separately) as its last slide.
+## Pre-shift as the last slide (12.2.26, updated 12.3.26)
+Every `<store>-resos.html` carries that store's manager pre-shift page (`<store>-preshift.html`) as its last slide.
 `build_book.py` adds it on every build when the file exists. For a store not rebuilt this run:
-`python3 book/preshift.py embed <store>-resos.html --src <store>-preshift.html --out <store>-resos.html`.
+`python3 book/preshift.py embed <store>-resos.html --src <store>-preshift.html --out /tmp/x.html` then `cp /tmp/x.html <store>-resos.html` (never the same file as in and out).
 The slide shows only while the page's date line matches today and the current shift (lunch before 3:25 pm, dinner after).
-Verify with `<file>?asof=YYYY-MM-DDT18:00&slide=2`. Never edit a `*-preshift.html` in the Reso's job.
+Verify with `<file>?asof=YYYY-MM-DDT18:00&slide=N` (N = last slide) served from a local http.server.
+
+### Pages are built from the managers' PRESHIFT emails (12.3.26)
+Managers email "PRESHIFT - <store>" to tim@ncrventures.com (Jerome/Preshift folder). The scheduled job turns the newest one per store into the page:
+`python3 book/make_preshift_page.py fields.json --store <store> --out <store>-preshift.html`
+fields.json: date_line ("Thursday, December 3 · Lunch|Dinner"), upd ("From the floor manager · updated 9:39 am"), focus, floor, closing, chef, specials[], e86, notes[], extra[[label,text]].
+Every store uses its own theme from `THEMES` in build_book.py (store keys = STORES keys: lolas jojos beachwood bibeachwood sarasota etc winterpark lakewood 17river lakehouse arlington). Lakehouse: no gold.
+Subject to store: Flats/Lakehouse -> lakehouse; JoJo's/JJ/Fuoco -> jojos; Lola's/LB -> lolas; 17 River/17 -> 17river; CCG/Cedar Creek -> beachwood; Bar Italia Beachwood/BI Beachwood -> bibeachwood; Sarasota/Lakewood Ranch/LWR -> sarasota; Lakewood/LW -> lakewood; Winter Park/WP -> winterpark; Easton/ETC/Columbus -> etc; Arlington/AG -> arlington. Plain "Beachwood" is ambiguous (two screens): report it, build neither.
+Sent before 1 pm = Lunch, else Dinner. An @ncrventures.com sender is home office (announcement): not built by this job.
