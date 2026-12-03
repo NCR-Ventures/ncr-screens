@@ -2,11 +2,20 @@
 """Build <store>-preshift.html in a store's own look (colors, fonts, logo from build_book.THEMES).
 usage: make_preshift_page.py fields.json --store lakehouse --out lakehouse-preshift.html
 stores: lolas jojos beachwood bibeachwood sarasota etc winterpark lakewood 17river lakehouse arlington
-fields.json: date_line, upd, focus, floor, closing, chef(opt), specials[](opt), e86, notes[](opt), extra[](opt: [label, text])"""
+fields.json: date_line, upd, focus, floor, closing, chef(opt), specials[](opt), e86, notes[](opt), extra[](opt: [label, text]), photos[](opt: image file paths from the email), team[](opt: [[role, "First name 11a-8p"], ...])"""
 import json, base64, html, argparse, os, sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 e = lambda s: html.escape(str(s), quote=False)
+
+def _photo(path, maxw=1100):
+    import io
+    from PIL import Image, ImageOps
+    im = ImageOps.exif_transpose(Image.open(path)).convert("RGB")
+    if im.width > maxw:
+        im = im.resize((maxw, round(im.height * maxw / im.width)))
+    buf = io.BytesIO(); im.save(buf, "JPEG", quality=82)
+    return base64.b64encode(buf.getvalue()).decode()
 
 def build(f, store):
     import build_book as B
@@ -29,6 +38,16 @@ def build(f, store):
             f'<div class="row"><span class="dot"></span><span>{e(x)}</span></div>' for x in f["specials"]) + "</div>"
     notes = "".join(f'<div class="nrow">{e(n)}</div>' for n in f.get("notes", []))
     nb = f'<div class="blk notes"><div class="k">Notes</div>{notes}</div>' if notes else ""
+    photos = [x for x in f.get("photos", []) if x][:2]
+    ph = ""
+    if photos:
+        ph = '<div class="blk photos" style="--n:%d">%s</div>' % (len(photos), "".join(
+            f'<div class="ph"><img src="data:image/jpeg;base64,{_photo(x)}" alt=""></div>' for x in photos))
+    team = f.get("team") or []
+    tm = ""
+    if team:
+        tm = '<div class="blk team"><div class="k">Today’s team</div>' + "".join(
+            f'<div class="trow"><span class="tr">{e(r)}</span><span class="tt">{e(t)}</span></div>' for r, t in team) + "</div>"
     extra = "".join(f'<div class="blk extra"><div class="k">{e(k)}</div><div class="v">{e(v)}</div></div>' for k, v in f.get("extra", []))
     return f'''<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>{e(name)} · Pre-Shift</title>
 <style>
@@ -62,7 +81,17 @@ html,body{{width:1920px;height:1080px;overflow:hidden;background:var(--bg);color
 .specials .dot{{flex:0 0 14px;width:14px;height:14px;border-radius:50%;background:var(--hot);margin-top:18px}}
 .e86 .v{{font-size:44px;line-height:1.1}}
 .extra .v{{font-size:30px;line-height:1.3}}
-.notes{{flex:1;display:flex;flex-direction:column;border-left-color:var(--hot);overflow:hidden;min-height:0}}
+.notes{{flex:1 1 auto;display:flex;flex-direction:column;border-left-color:var(--hot);overflow:hidden;min-height:0}}
+.hasph .notes{{flex:0 0 auto}}
+.photos{{flex:1 1 0;min-height:180px;display:flex;gap:18px;padding:14px;overflow:hidden}}
+.photos .ph{{flex:1;min-width:0;min-height:0;border-radius:6px;overflow:hidden}}
+.photos img{{width:100%;height:100%;object-fit:cover;display:block}}
+.team{{padding:20px 32px 18px}}
+.team .k{{margin-bottom:8px;font-size:19px}}
+.trow{{display:flex;justify-content:space-between;gap:24px;font-size:26px;line-height:1.28;padding:3px 0;border-top:1px solid var(--line)}}
+.trow:first-of-type{{border-top:0}}
+.trow .tr{{color:var(--accent2);font-weight:700;letter-spacing:2px;text-transform:uppercase;font-size:20px;align-self:center;flex:0 0 220px}}
+.trow .tt{{flex:1;text-align:left}}
 .nrow{{font-size:32px;line-height:1.38;padding:8px 0;border-top:1px solid var(--line)}}
 .nrow:first-of-type{{border-top:0}}
 .ftr{{position:absolute;left:0;right:0;bottom:0;height:48px;display:flex;align-items:center;justify-content:space-between;padding:0 64px;font-family:var(--body);font-size:15px;letter-spacing:3px;text-transform:uppercase;color:var(--dim);border-top:1px solid var(--line);background:var(--bg);z-index:3}}
@@ -78,7 +107,7 @@ html,body{{width:1920px;height:1080px;overflow:hidden;background:var(--bg);color
       <div class="focus"><div class="k">Today’s focus</div><div class="v">{e(f.get("focus") or "—")}</div></div>
       <div class="tiles">{tl}</div>
     </div>
-    <div class="right">{sp}<div class="blk e86"><div class="k">86</div><div class="v">{e(f.get("e86") or "Nothing")}</div></div>{extra}{nb}</div>
+    <div class="right{" hasph" if photos else ""}">{sp}<div class="blk e86"><div class="k">86</div><div class="v">{e(f.get("e86") or "Nothing")}</div></div>{extra}{ph}{tm}{nb}</div>
   </div>
   <div class="ftr"><span>{e(name)} · Pre-Shift</span><span>Staff only · names stay in the building</span></div>
 </div>
