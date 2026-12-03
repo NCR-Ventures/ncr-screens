@@ -377,7 +377,7 @@ STORES = {
     "lakewood":   dict(theme="bi-lakewood", lunch_days=[4, 5, 6], dinner_post="3:15 pm"),  # dinner digest lands ~3:10, built by the 3:15 run
     "17river":    dict(theme="17river"),
     "lakehouse":  dict(theme="lakehouse", single_shift=True, post_times={"weekday": "11:15 am", "weekend": "10:15 am"}),  # Python weekday: Fri, Sat, Sun only
-    "arlington":  dict(theme="arlington"),      # Arlington Grille — lunch + dinner, 7 days (added 11.19.26)
+    "arlington":  dict(theme="arlington", pace="15", tripleseat=False),  # Arlington Grille — lunch + dinner, 7 days (added 11.19.26); 15-minute pace chart; no Tripleseat (Tim, 12.3.26)
 }
 
 # ----------------------------------------------------------------- Tripleseat (private events)
@@ -572,6 +572,24 @@ html,body{width:1920px;height:1080px;overflow:hidden;background:var(--bg);color:
 .bar .cv small{font-family:var(--body);font-size:14px;letter-spacing:2px;text-transform:uppercase;color:var(--muted);display:block;font-weight:600;margin-top:6px}
 .bar .hr{font-family:var(--body);font-size:19px;letter-spacing:2px;text-transform:uppercase;color:var(--ink);margin-top:14px;font-weight:600;white-space:nowrap}
 .bar .rs{font-size:14px;color:var(--dim);letter-spacing:1px;margin-top:5px;white-space:nowrap}
+/* 15-minute pace (pace="15" in STORES) */
+.pace15 .hero .num{font-size:320px}
+.pace15 .pace .lbl span{font-size:14px;letter-spacing:2px;text-transform:none;color:var(--muted);font-weight:500;margin-left:10px}
+.pace15 .bars{gap:4px;padding-top:28px;align-items:flex-end}
+.pace15 .bar{justify-content:flex-end;overflow:visible}
+.pace15 .bar .cv{font-size:18px;margin-bottom:6px;letter-spacing:-.5px;white-space:nowrap}
+.pace15 .bar .fill{border-radius:3px 3px 1px 1px;min-height:4px;opacity:.8}
+.pace15 .bar.peak .fill{opacity:1;box-shadow:0 0 0 2px var(--accent2)}
+.pace15 .bar.peak .cv{color:var(--accent2)}
+.pace15 .bar .hr{font-size:15px;letter-spacing:1.5px;margin-top:10px;height:18px;overflow:visible}
+.pnotes{margin-top:22px;border-top:1px solid var(--line);padding-top:16px;font-family:var(--body)}
+.pnotes span{letter-spacing:3px;text-transform:uppercase;font-size:13px;color:var(--accent2);font-weight:600;margin-right:8px}
+.pnotes .peak{font-size:22px;color:var(--ink);font-weight:600;white-space:nowrap}
+.pnotes .peak b{font-family:var(--num);font-size:30px;font-weight:700}
+.pnotes .surge{font-size:16px;color:var(--muted);margin-top:10px;line-height:1.5;display:flex;flex-wrap:wrap;align-items:baseline;column-gap:18px;row-gap:2px}
+.pnotes .surge i{font-style:normal;white-space:nowrap}
+.pnotes .surge b{color:var(--ink);font-weight:700}
+.pnotes .foot{font-size:13px;color:var(--dim);letter-spacing:1px;margin-top:8px}
 /* the book list */
 .book{display:flex;flex-direction:column}
 .rows{flex:1;display:flex;flex-direction:column;gap:10px;margin-top:18px;min-height:0;overflow:hidden}
@@ -736,21 +754,89 @@ def ts_note(d):
     n = d.get("ts_events", 0)
     return f'<div class="tsnote">incl. {d["ts_added"]} from {n} private event{"s" if n != 1 else ""} · Tripleseat</div>'
 
-def render_full(d, t, received, single=False):
+PACE15_BARS = 17  # a 4-hour window in quarter hours, both ends inclusive (4:00 … 8:00)
+
+def _qlabel(q):
+    """quarter index (minutes / 15) -> '6:15 pm'"""
+    mins = q * 15
+    h, mi = mins // 60, mins % 60
+    return f"{(h % 12) or 12}:{mi:02d} {'pm' if h >= 12 else 'am'}"
+
+def pace15(d):
+    """15-minute cover flow (Dennis, Arlington, 12.3.26): quarter-hour bars from the reservation
+    times, an hour-aligned 4-hour window (covers outside it fold into the edge bars), the PEAK
+    quarter, and the three biggest two-quarter arrival surges. Sums to d['covers'] exactly."""
+    cov, cnt = {}, {}
+    for r in d["reservations"]:
+        if not r.get("time"):
+            continue
+        q = _tkey(r["time"]) // 15
+        cov[q] = cov.get(q, 0) + r["party"]; cnt[q] = cnt.get(q, 0) + 1
+    if not cov:
+        return '<div class="empty">No reso&#39;s yet.</div>', ""
+    lo, hi = min(cov), max(cov)
+    if hi - lo + 1 <= PACE15_BARS:
+        start, end = lo, hi
+    else:  # best hour-aligned 4-hour window; the rest folds into the edge bars
+        best = None
+        for h in range((lo // 4) * 4, hi + 1, 4):
+            s = sum(v for q, v in cov.items() if h <= q <= h + PACE15_BARS - 1)
+            if best is None or s > best[0]:
+                best = (s, h)
+        start, end = best[1], best[1] + PACE15_BARS - 1
+    bars_c = {q: 0 for q in range(start, end + 1)}; bars_n = dict(bars_c)
+    fold_lo = fold_hi = False
+    for q, v in cov.items():
+        k = min(max(q, start), end)
+        bars_c[k] += v; bars_n[k] += cnt[q]
+        fold_lo |= q < start; fold_hi |= q > end
+    mx = max(bars_c.values()) or 1
+    peak_q = max(bars_c, key=lambda q: (bars_c[q], -q))
+    out = []
+    for q in range(start, end + 1):
+        v = bars_c[q]
+        plus = "+" if (q == start and fold_lo) or (q == end and fold_hi) else ""
+        hr = f"{(q * 15 // 60 % 12) or 12} {'pm' if q * 15 // 60 >= 12 else 'am'}" if q % 4 == 0 else ""
+        out.append(f'<div class="bar{" peak" if q == peak_q else ""}"><div class="cv">{v if v else "&nbsp;"}{plus}</div>'
+                   f'<div class="fill" style="height:{max(4, int(440 * v / mx)) if v else 4}px"></div>'
+                   f'<div class="hr">{hr}</div></div>')
+    # arrival surges: two consecutive quarters, top three, no overlaps, in time order
+    pairs = sorted(((bars_c[q] + bars_c[q + 1], q) for q in range(start, end)), key=lambda x: (-x[0], x[1]))
+    chosen = []
+    for s, q in pairs:
+        if s and all(abs(q - c[1]) > 1 for c in chosen):
+            chosen.append((s, q))
+        if len(chosen) == 3:
+            break
+    surge = "".join(f'<i>{_qlabel(q).replace(" pm", "").replace(" am", "")}–{_qlabel(q + 1)} <b>{s}</b></i>'
+                    for s, q in sorted(chosen, key=lambda x: x[1]))
+    notes = (f'<div class="pnotes"><div class="peak"><span>Peak</span> {_qlabel(peak_q)} · <b>{bars_c[peak_q]}</b> covers · '
+             f'{bars_n[peak_q]} reso{"s" if bars_n[peak_q] != 1 else ""}</div>'
+             f'<div class="surge"><span>Arrival surges</span>{surge}</div>'
+             f'<div class="foot">15-minute seating times · {sum(bars_c.values())} covers'
+             f'{" · a + bar includes earlier or later seatings" if fold_lo or fold_hi else ""}</div></div>')
+    return "".join(out), notes
+
+def render_full(d, t, received, single=False, pace="60"):
     body_h = 1080 - 160 - 48
     slots = d["slots"]
     mx = max([s["covers"] for s in slots] + [1])
-    bars = "".join(
+    pnotes = ""
+    if pace == "15":
+        bars, pnotes = pace15(d)
+    else:
+        bars = "".join(
         f'<div class="bar"><div class="cv">{s["covers"]}<small>covers</small></div>'
         f'<div class="fill" style="height:{max(8, int(540 * s["covers"] / mx))}px"></div>'
         f'<div class="hr">{html.escape(s["range"].split(" - ")[0].replace(":00", "").lower())}</div>'
         f'<div class="rs">{s["reservations"]} reso{"s" if s["reservations"] != 1 else ""}</div></div>'
         for s in slots) or '<div class="empty">No reso&#39;s yet.</div>'
+    cols = "540px minmax(0,1fr) 660px" if pace == "15" else "560px minmax(0,1fr) 700px"
     # how many rows fit: ~58px plain, chips push to ~64; budget 760px
     rows = book_rows(d["reservations"], fit_limit(d["reservations"], 720))
     mark = f'<img class="mark" src="{b64(t["mark"])}" alt="">' if t.get("mark") else ""
     return f"""
-<div class="pane full">
+<div class="pane full{' pace15' if pace == '15' else ''}">
   {mark}
   <div class="hdr">
     {logo_block(t)}
@@ -760,7 +846,7 @@ def render_full(d, t, received, single=False):
       <div class="upd">OpenTable · updated {updated_label(received)}</div>
     </div>
   </div>
-  <div class="body" style="display:grid;grid-template-columns:560px minmax(0,1fr) 700px;gap:56px;height:{body_h}px;padding:34px 64px 30px">
+  <div class="body" style="display:grid;grid-template-columns:{cols};gap:56px;height:{body_h}px;padding:34px 64px 30px">
     <div class="hero" style="display:flex;flex-direction:column;justify-content:space-between;min-height:0">
       <div><div class="num">{d['covers']}</div><div class="cap">covers reserved</div>{ts_note(d)}</div>
       <div class="stats">
@@ -770,7 +856,7 @@ def render_full(d, t, received, single=False):
         <div class="stat"><div class="v">{d['vip']}</div><div class="k">Manager alerts</div></div>
       </div>
     </div>
-    <div class="pace" style="min-height:0"><div class="lbl">The pace</div><div class="bars">{bars}</div></div>
+    <div class="pace" style="min-height:0"><div class="lbl">The pace{' <span>15-minute cover flow</span>' if pace == '15' else ''}</div><div class="bars">{bars}</div>{pnotes}</div>
     <div class="book" style="min-height:0"><div class="lbl">The reso&#39;s <span>by seating time</span></div><div class="rows{' roomy' if len(d['reservations']) <= 5 else ''}">{rows}</div></div>
   </div>
   <div class="ftr"><span>{html.escape(t['footer'])}</span><span>Staff only · names stay in the building</span></div>
@@ -970,8 +1056,10 @@ def main():
     if a.dump_json:
         print(json.dumps(d, indent=1))
     split = cfg.get("split_always") or a.force_split or (cfg.get("split_on") and d.get("date") in cfg["split_on"])
-    events = parse_tripleseat(open(a.events, encoding="utf-8", errors="replace").read()) if a.events else []
+    events = parse_tripleseat(open(a.events, encoding="utf-8", errors="replace").read()) if a.events and cfg.get("tripleseat", True) else []
     ts_notes = merge_events(d, events, cfg["theme"])
+    if a.events and not cfg.get("tripleseat", True):
+        ts_notes.append(f"{cfg['theme']}: Tripleseat ignored — this store does not use it")
     if split:
         # Fuoco night (11.24.26 rule): two full slides in one file, SLIDE_SECONDS each — JoJo's book first,
         # then Bar Fuoco / Après Fuoco. A special event for the date (fuoco_events.json) replaces the
@@ -998,7 +1086,7 @@ def main():
         title = f"{t['name']} + {t2['name']} — {shift_label(d)}"
         extra_notes = [second_note]
     else:
-        inner = render_full(d, t, a.received, single=cfg.get("single_shift", False))
+        inner = render_full(d, t, a.received, single=cfg.get("single_shift", False), pace=cfg.get("pace", "60"))
         gf = [t["gfont"]]
         title = f"{t['name']} — {shift_label(d, cfg.get('single_shift', False))}"
     out = page(title, t, inner, d.get("date", ""), gf, cfg.get("lunch_days"), cfg.get("post_times"), cfg.get("dinner_post", "2:15 pm"))
