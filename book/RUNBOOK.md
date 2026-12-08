@@ -92,3 +92,12 @@ Every store uses its own theme from `THEMES` in build_book.py (store keys = STOR
 Subject to store: Flats/Lakehouse -> lakehouse; JoJo's/JJ/Fuoco -> jojos; Lola's/LB -> lolas; 17 River/17 -> 17river; CCG/Cedar Creek -> beachwood; Bar Italia Beachwood/BI Beachwood -> bibeachwood; Sarasota/Lakewood Ranch/LWR -> sarasota; Lakewood/LW -> lakewood; Winter Park/WP -> winterpark; Easton/ETC/Columbus -> etc; Arlington/AG -> arlington. Plain "Beachwood" is ambiguous (two screens): report it, build neither.
 Sent before 1 pm = Lunch, else Dinner. An @ncrventures.com sender is home office (announcement): not built by this job.
 Pictures in the email are used. A staff schedule/roster image or PDF (R365 grid with employee names) is read and transcribed into `team` as [role, "First name · shift"] rows (first names only, no last names, no hours totals or pay) — the schedule image itself is never published. Any other image (food, specials, flyer, handwritten note) goes in `photos` (file paths, up to two; resized and embedded in the page). Tiny inline signature or logo images are skipped.
+
+### R365 Daily Roster feeds every pre-shift board (Tim, 12.8.26)
+R365 Report Subscriptions email Tim one "Daily Roster" PDF per building at 4:30 am ET (sender noreply@restaurant365.com). Tim never opens them; the Reso's job reads them every run.
+1. Parse: `python3 book/preshift.py roster <pdf> --out <scratch>/<store>-roster.json` (first names; adds a last initial only when two people share a first name). The building name printed in the PDF picks the store, same store keys as above. Old Mohawk has no screen: skip it.
+2. Rows for the current shift: `python3 book/roster_team.py <scratch>/<store>-roster.json --shift lunch|dinner` (full, up to 14 rows) or add `--compact` when the board also has the manager's email (5 rows: Managers, Servers, Bar, Hosts / SA, Kitchen by first name). Lunch = shifts starting before 3 pm; dinner = still on after 5 pm.
+3. Manager email today → its fields plus `team` (compact rows). The R365 roster wins over any schedule picture the manager attached.
+4. No manager email → roster-only board: `{"date_line": ..., "upd": "From the R365 roster · no pre-shift email yet", "roster_only": true, "team": [full rows]}`. Tim chose this 12.8.26: every store with a roster gets a board every shift.
+5. No roster for a store → board works exactly as before.
+On a combined board the team block sits under the manager tiles on the left; both layouts shrink the team type on load until it fits. Still render and VIEW every page at 1920x1080.
