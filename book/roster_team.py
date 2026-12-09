@@ -2,7 +2,8 @@
 """roster_team.py ROSTER.json --shift lunch|dinner [--compact] [--max-rows N] -> prints team rows as JSON.
 Turns preshift.py's parsed R365 Daily Roster (shifts with display/group/h0/h1/t) into the pre-shift board's
 "team" rows: [[role, "Karina 4p–10p, Luis 5p–close"], ...]. First names only (display already handles duplicates).
-Lunch = shifts starting before 3 pm. Dinner = shifts still working at 5 pm or later (ending after 5 pm and starting before 9 pm).
+Daily Roster Report (daily_roster.py, has "side"): lunch = the AM column; dinner = the PM column plus AM people still on at 6 pm, minus anyone gone before 5 pm.
+Older Scheduler-print rosters (no "side"): lunch = shifts starting before 3 pm; dinner = still working after 5 pm.
 Order: managers and chefs first, then FOH, then BOH."""
 import json, sys, argparse
 ORDER = ["FOH Managers", "Managers", "Chefs", "Servers", "Bartenders", "Hosts", "Server Assistants",
@@ -15,8 +16,11 @@ COMPACT = {"FOH Managers": "Managers", "Managers": "Managers", "Bartenders": "Ba
 def rows(roster, shift, max_rows=14, compact=False):
     pick = []
     for s in roster["shifts"]:
-        h0, h1 = s["h0"], s["h1"]
-        if shift == "lunch" and h0 < 15:
+        h0, h1, side = s["h0"], s["h1"], s.get("side")
+        if side:   # R365 Daily Roster Report: AM column = lunch crew; PM column (+ AM people still on at 6 pm) = dinner
+            if (shift == "lunch" and side == "AM") or (shift == "dinner" and (side == "PM" or h1 >= 18) and h1 >= 17):
+                pick.append(s)
+        elif shift == "lunch" and h0 < 15:
             pick.append(s)
         elif shift == "dinner" and h1 > 17 and h0 < 21:
             pick.append(s)
