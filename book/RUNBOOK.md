@@ -102,3 +102,11 @@ R365 Report Subscriptions email Tim one "Daily Roster" PDF per building at 4:30 
 4. No manager email → roster-only board: `{"date_line": ..., "upd": "From the R365 roster · no pre-shift email yet", "roster_only": true, "team": [full rows]}`. Tim chose this 12.8.26: every store with a roster gets a board every shift.
 5. No roster for a store → board works exactly as before.
 On a combined board the team block sits under the manager tiles on the left; both layouts shrink the team type on load until it fits. Still render and VIEW every page at 1920x1080.
+
+## Standing slides after the pre-shift board (Tim, 12.17.26)
+A standing notice plays as its own slide right after the pre-shift board on every `<store>-resos.html` until its end date. First one: **Gift Rocker FAQs, all 11 stores, through 12.31.26** (guest cannot find an e-gift card or receipt: Promotions folder, Resend Certificate / Resend Receipt, Create Paper Certificate).
+- `book/standing_slides.json` lists them: key, until (YYYY-MM-DD, ET, inclusive), stores ("all" or a list), title, sub, steps, foot.
+- `python3 book/make_notice_page.py --key <key> --all` writes `<store>-<key>.html` in each store's own look (Lakehouse: no gold). These pages are static: build once, commit, done.
+- `preshift.embed_page()` adds the slide on every build and every `preshift.py embed`, so the scheduled job needs no extra step. It shows whenever the date is on or before `until`, even when the board itself is hidden (stale date or wrong shift); after `until` the page drops it on its own and new builds stop adding it.
+- Verify: `<store>-resos.html?asof=<today>T18:00&slide=3` (slide 2 when the board is hidden; one more on a JoJo's Fuoco night).
+- To end one early or add another: edit standing_slides.json, run make_notice_page.py for a new key, re-embed every store, push.

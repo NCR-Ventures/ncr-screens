@@ -444,12 +444,31 @@ EMBED_JS = r"""
   }
   check(); setInterval(check, 60000);
   var want = parseInt(new URLSearchParams(location.search).get('slide') || '0', 10), cur = 0;
-  function list(){ return slides.filter(function(s){ return s !== ps || eligible; }); }
+  function extraOk(s){ var n = etNow(), t = n.y + '-' + ('0' + n.m).slice(-2) + '-' + ('0' + n.d).slice(-2); return t <= (s.getAttribute('data-until') || ''); }   // standing slides (book/standing_slides.json), ET date inclusive
+  function list(){ return slides.filter(function(s){ if (s === ps) return eligible; if (s.classList.contains('ps-extra')) return extraOk(s); return true; }); }
   function show(i){ var l = list(); slides.forEach(function(s){ s.classList.remove('on'); }); if (l[i]) l[i].classList.add('on'); }
   if (want > 0) { setTimeout(function(){ show(Math.min(want, list().length) - 1); }, 900); }
   else { show(0); setInterval(function(){ var l = list(); cur = (cur + 1) % l.length; show(cur); }, SEC * 1000); }
 })();
 """
+
+def standing_slides(src):
+    """Standing notice slides that play after the pre-shift board (book/standing_slides.json, pages from make_notice_page.py).
+    One <store>-<key>.html per notice; shown until the notice's "until" date (ET, inclusive). (Tim, 12.17.26: Gift Rocker FAQs through 12.31.26.)"""
+    import os, datetime
+    cfg = os.path.join(os.path.dirname(os.path.abspath(__file__)), "standing_slides.json")
+    store = os.path.basename(src).replace("-preshift.html", "")
+    if not os.path.exists(cfg):
+        return ""
+    from zoneinfo import ZoneInfo
+    today = datetime.datetime.now(ZoneInfo("America/New_York")).strftime("%Y-%m-%d")
+    out = ""
+    for n in json.load(open(cfg, encoding="utf-8")):
+        if n["until"] < today or not (n["stores"] == "all" or store in n["stores"]):
+            continue
+        out += (f'<div class="slide ps-extra" data-until="{n["until"]}"><iframe src="{store}-{n["key"]}.html" '
+                'style="width:1920px;height:1080px;border:0;display:block" scrolling="no"></iframe></div>')
+    return ("<!--ps-extra-->" + out + "<!--/ps-extra-->\n") if out else ""
 
 def embed_page(page_html, src, seconds=12):
     """Add the store's published pre-shift page (src, e.g. etc-preshift.html) as the last slide of a Reso's page.
@@ -465,6 +484,8 @@ def embed_page(page_html, src, seconds=12):
         b = h.find("})();", a)
         h = h[:a] + h[b:]
     slide = '<div class="slide" id="ps-embed"><iframe src="about:blank" style="width:1920px;height:1080px;border:0;display:block" scrolling="no"></iframe></div><!--/ps-embed-->\n'
+    h = re.sub(r"<!--ps-extra-->.*?<!--/ps-extra-->\n?", "", h, flags=re.S)
+    slide += standing_slides(src)
     k = h.find('<div class="wait">')
     h = h[:k] + slide + h[k:]
     js = EMBED_JS.replace("{{SRC}}", json.dumps(src)).replace("{{SECONDS}}", str(seconds))

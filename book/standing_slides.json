@@ -1,0 +1,16 @@
+[
+ {
+  "key": "giftrocker",
+  "until": "2026-12-31",
+  "stores": "all",
+  "title": "Gift Rocker",
+  "sub": "Guest cannot find an e-gift card or receipt",
+  "note": "Gift card FAQs · on the board through December 31",
+  "steps": [
+   ["Check the Promotions folder", "If the guest uses Gmail, the e-gift card may be in the guest’s “Promotions” folder."],
+   ["Resend it", "Find the gift card on GiftRocker.com using the guest’s email. Make sure it went to the email address the guest intended: look in Transaction History, near the bottom of the gift card detail. If needed, use the blue “Resend Certificate” or “Resend Receipt” button."],
+   ["Send a PDF copy", "Find the gift card on GiftRocker.com using the guest’s email. Make a PDF copy with the blue “Create Paper Certificate” button. Click on the PDF, then send it to the guest."]
+  ],
+  "foot": "Questions? support@giftrocker.com"
+ }
+]

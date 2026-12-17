@@ -153,7 +153,10 @@ body.stale .wait{display:flex}
   <div class="ftr"><span>JoJo&#x27;s Bar · Today&#x27;s Reso&#x27;s</span><span>Staff only · names stay in the building</span></div>
 </div>
 </div>
+
+
 <div class="slide" id="ps-embed"><iframe src="about:blank" style="width:1920px;height:1080px;border:0;display:block" scrolling="no"></iframe></div><!--/ps-embed-->
+<!--ps-extra--><div class="slide ps-extra" data-until="2026-12-31"><iframe src="jojos-giftrocker.html" style="width:1920px;height:1080px;border:0;display:block" scrolling="no"></iframe></div><!--/ps-extra-->
 <div class="wait"><div><div class="w1" id="waitmsg">Today's reso's post at 10:15 am</div><div class="w2">JoJo&#x27;s Bar · The Daily</div></div></div>
 </div>
 <script>
@@ -217,7 +220,8 @@ body.stale .wait{display:flex}
   }
   check(); setInterval(check, 60000);
   var want = parseInt(new URLSearchParams(location.search).get('slide') || '0', 10), cur = 0;
-  function list(){ return slides.filter(function(s){ return s !== ps || eligible; }); }
+  function extraOk(s){ var n = etNow(), t = n.y + '-' + ('0' + n.m).slice(-2) + '-' + ('0' + n.d).slice(-2); return t <= (s.getAttribute('data-until') || ''); }   // standing slides (book/standing_slides.json), ET date inclusive
+  function list(){ return slides.filter(function(s){ if (s === ps) return eligible; if (s.classList.contains('ps-extra')) return extraOk(s); return true; }); }
   function show(i){ var l = list(); slides.forEach(function(s){ s.classList.remove('on'); }); if (l[i]) l[i].classList.add('on'); }
   if (want > 0) { setTimeout(function(){ show(Math.min(want, list().length) - 1); }, 900); }
   else { show(0); setInterval(function(){ var l = list(); cur = (cur + 1) % l.length; show(cur); }, SEC * 1000); }
