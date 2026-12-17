@@ -32,7 +32,7 @@ APRES_DATES = {  # Bar Fuoco / Après Fuoco nights: the JoJo's file carries TWO 
     "2026-12-04", "2026-12-05", "2026-12-11", "2026-12-12",
     "2026-12-18", "2026-12-19",
 }
-SLIDE_SECONDS = 12
+SLIDE_SECONDS = 30   # Tim 12.17.26: each slide 30 s; Reso + Pre-Shift + standing slide = 1:30 in ScreenCloud
 
 # Special Fuoco nights that are not an OpenTable book (e.g. Influencer Night 11.24.26: open seating, a
 # guest list Tim keeps in a sheet). Keyed by date; see fuoco_events.json beside this script.

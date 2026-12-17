@@ -392,7 +392,7 @@ def build_assets(t, logo_block_html, data_url, seconds, css_vars_str, footer):
           .replace("{{VARS}}", json.dumps(css_vars_str)).replace("{{HDR}}", json.dumps(hdr)).replace("{{FOOT}}", json.dumps(ftr)))
     return PS_CSS, js
 
-def inject(page_html, t, logo_block_html, css_vars_str, data_url, seconds=12):
+def inject(page_html, t, logo_block_html, css_vars_str, data_url, seconds=30):
     """Add the pre-shift loop to a built Reso's page. Idempotent. Original slide(s) stay exactly as built;
     the original rotation script is replaced by the pre-shift rotation (it cycles every .slide)."""
     css, js = build_assets(t, logo_block_html, data_url, seconds, css_vars_str, t["footer"].split(" \u00b7 Today")[0])
@@ -470,7 +470,7 @@ def standing_slides(src):
                 'style="width:1920px;height:1080px;border:0;display:block" scrolling="no"></iframe></div>')
     return ("<!--ps-extra-->" + out + "<!--/ps-extra-->\n") if out else ""
 
-def embed_page(page_html, src, seconds=12):
+def embed_page(page_html, src, seconds=30):
     """Add the store's published pre-shift page (src, e.g. etc-preshift.html) as the last slide of a Reso's page.
     The slide only joins the rotation while that page's date line matches today's date and the current shift."""
     h = re.sub(r"<script data-preshift-embed>.*?</script>", "", page_html, flags=re.S)
