@@ -31,6 +31,7 @@ APRES_DATES = {  # Bar Fuoco / Après Fuoco nights: the JoJo's file carries TWO 
     "2026-11-25", "2026-11-27", "2026-11-28",
     "2026-12-04", "2026-12-05", "2026-12-11", "2026-12-12",
     "2026-12-18", "2026-12-19",
+    "2026-12-26",  # added 12.18.26 (Tim) — last Fuoco night
 }
 SLIDE_SECONDS = 30   # Tim 12.17.26: each slide 30 s; Reso + Pre-Shift + standing slide = 1:30 in ScreenCloud
 
