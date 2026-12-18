@@ -2,7 +2,7 @@
 <title>W-2 Address Changes</title><style>
 *{box-sizing:border-box;margin:0;padding:0}
 html,body{width:1920px;height:1080px;overflow:hidden;background:#f7f5f0;font-family:Arial,sans-serif;color:#2b2b28}
-body{padding:34px 64px 0;display:flex;flex-direction:column}
+.slide{position:absolute;inset:0;padding:34px 64px 0;display:none;flex-direction:column}.slide.on{display:flex}
 .header{display:flex;justify-content:space-between;align-items:center;flex-shrink:0}
 .brand{font-size:24px;color:#c9962f;letter-spacing:6px;font-weight:bold}
 .title{font-size:104px;font-weight:bold;line-height:1.02;margin-top:6px}
@@ -23,6 +23,7 @@ body{padding:34px 64px 0;display:flex;flex-direction:column}
 .txt{font-size:32px;color:#63655f;font-weight:bold;line-height:1.25}
 .foot{letter-spacing:0;flex-shrink:0;margin:20px -64px 0;background:#faf1dc;border-top:3px solid #c9962f;padding:0 64px;height:84px;display:flex;align-items:center;justify-content:center;text-align:center;font-size:28px;font-weight:bold;color:#8a611f;white-space:nowrap}
 </style></head><body>
+<div class="slide on" id="s1">
 <div class="header">
   <div>
     <div class="brand">NCR VENTURES · PAYROLL</div>
@@ -55,4 +56,47 @@ body{padding:34px 64px 0;display:flex;flex-direction:column}
   </div>
 </div>
 <div class="foot">17 River Grille · Bar Italia · Cedar Creek Grille · JoJo's Bar &amp; Bar Fuoco · The Lakehouse · Lola's Bistro · Old Mohawk · Arlington Grille</div>
+</div>
+<div class="slide" id="s2">
+<div class="header">
+  <div>
+    <div class="brand">NCR VENTURES · GIFT CARDS</div>
+    <div class="title">GIFT ROCKER FAQS</div>
+    <div class="sub">Guest can&rsquo;t find their e-gift card or receipt? Work down these steps.</div>
+  </div>
+  <div class="badge">GUEST<br>HELP</div>
+</div>
+<div class="divider"></div>
+<div class="hero" style="flex:0.95">
+  <div class="hl">Still stuck? Email Gift Rocker support</div>
+  <div class="em">support@giftrocker.com</div>
+  <div class="hs">Find every card on GiftRocker.com using the guest&rsquo;s email.</div>
+</div>
+<div class="steps">
+  <div class="card">
+    <div class="num">Step 1</div>
+    <div class="big">Check Promotions</div>
+    <div class="txt">Gmail guests: the e-gift card is often sitting in their &ldquo;Promotions&rdquo; folder.</div>
+  </div>
+  <div class="card">
+    <div class="num">Step 2</div>
+    <div class="big">Resend it</div>
+    <div class="txt">Confirm the email address in Transaction History, then click the blue Resend Certificate or Resend Receipt button.</div>
+  </div>
+  <div class="card">
+    <div class="num">Step 3</div>
+    <div class="big">Send a PDF</div>
+    <div class="txt">Click the blue Create Paper Certificate button, open the PDF, and send it to the guest.</div>
+  </div>
+</div>
+<div class="foot">17 River Grille · Bar Italia · Cedar Creek Grille · JoJo's Bar &amp; Bar Fuoco · The Lakehouse · Lola's Bistro · Old Mohawk · Arlington Grille</div>
+</div>
+<script>
+(function(){
+var sl=document.querySelectorAll('.slide'),i=0,q=/[?&]slide=(\d+)/.exec(location.search);
+function show(n){sl.forEach(function(e,k){e.classList.toggle('on',k===n)});}
+if(q){show(Math.min(sl.length,Math.max(1,+q[1]))-1);return;}
+show(0);setInterval(function(){i=(i+1)%sl.length;show(i);},20000);
+})();
+</script>
 </body></html>
